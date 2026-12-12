@@ -6,17 +6,17 @@
 
 - Họ tên: Vũ Mạnh Hoạch
 - MSSV (trùng `student.yaml`): `2A202603500`
-- Email: `[TODO: điền email của bạn]`
+- Email: vumanhhoach2003@gmail.com
 - Link repository: `https://github.com/vumanhhoach2003/K5-Track2-DAY26-VuManhHoach-2A202603500-LLMOps-AgentOps-Release-Observability`
 - Dataset version (in ra khi chạy `eval`): `ds-df96e7ef9a` (tập `main`, 20 ticket theo MSSV) và `ds-2d9f0e189c` (tập `peak`, Bonus B2)
 - Hệ điều hành / Python: Windows / Python 3.15.2
 
 ## 2. CP1 — Trace agent ADK
 
-- Các trace trên Langfuse (lọc theo `user_id = 2A202603500`, thực thi bằng `src/part1_adk_tracing.py` với `GEMINI_MODEL=gemini-2.5-flash`):
-  - **Example 1** (hello agent có span gọi tool `say_hello` trả về `{"greeting": "Hello Langfuse 👋"}`): trace id `[TODO: điền trace id Example 1 từ Langfuse]` — ảnh `submission/evidence/cp1-trace-example1.png`
-  - **Example 2** (trace tên `hello-agent-request`, 2 tag `google-adk`, `cookbook` và metadata `example = named-trace`): trace id `[TODO: điền trace id Example 2 từ Langfuse]` — ảnh `submission/evidence/cp1-trace-named.png`
-  - **Example 3** (trace `research-pipeline`, có span riêng cho `researcher` và `writer` truyền qua `research_findings` cùng token usage): trace id `[TODO: điền trace id Example 3 từ Langfuse]` — ảnh `submission/evidence/cp1-trace-pipeline.png`
+- Các trace trên Langfuse (lọc theo `user_id = 2A202603500`, thực thi bằng `src/part1_adk_tracing.py` với `GEMINI_MODEL=gemini-3.5-flash`):
+  - **Example 1** (hello agent có span gọi tool `say_hello` trả về `{"greeting": "Hello Langfuse 👋"}`): trace id `23862acbdb94c78687ccfa6da0c464a6` — ảnh `submission/evidence/cp1-trace-example1.png`
+  - **Example 2** (trace tên `hello-agent-request`, 2 tag `google-adk`, `cookbook` và metadata `example = named-trace`): trace id `b76df496e9f47bab03f592ca67af0071` — ảnh `submission/evidence/cp1-trace-named.png`
+  - **Example 3** (trace `research-pipeline`, có span riêng cho `researcher` và `writer` truyền qua `research_findings` cùng token usage): trace id `063a40e58852e20e482d1e577097e012` — ảnh `submission/evidence/cp1-trace-pipeline.png`
   - **Example 4** (trace `adk-request` gắn score `user-feedback = 1`, kiểu `NUMERIC`, comment `"The answer was helpful."`): trace id `e8d8afed376f3db291463852b75f56f7` — ảnh `submission/evidence/cp1-trace-score.png`
 - **Vì sao Example 2 phải dùng `runner.run_async()`:**
   `runner.run()` là wrapper đồng bộ của Google ADK, bên trong tự mở thread mới để chạy event loop (`_asyncio_thread_main` → `asyncio.run(...)`). Do OpenTelemetry lưu active span và baggage (`propagate_attributes(...)`) trong `contextvars` gắn theo thread/async task hiện tại, ngữ cảnh OTel không tự lan truyền sang worker thread đó. Khi dùng `runner.run_async()` trong cùng coroutine/event loop với khối `with propagate_attributes(trace_name="hello-agent-request", tags=..., metadata=...):`, context OTel được giữ nguyên nên `trace_name`, `tags` và `metadata` đi vào đúng span/trace trên Langfuse.
@@ -88,10 +88,10 @@
 - **Release `paused` (judge-timeout) và `promoted`:**
   - Lần `paused` (`--judge-timeout 0.3`): `release_id = rel-69993c60a9` (`2026-12-12T10:03:39+00:00`), `judge_coverage = 0.70 < 0.90` → `INCONCLUSIVE` → `action = paused`, `production_version_after = 1`. Evidence: `submission/reports/rel-69993c60a9-baseline.json`, `rel-69993c60a9-candidate.json`, `rel-69993c60a9-gate.json`.
   - Lần `promoted`: `release_id = rel-9c238080b9` (`2026-12-12T10:03:51+00:00`), `decision = PASS` → `action = promoted`, `production_version_after = 2`. Evidence: `submission/reports/rel-9c238080b9-baseline.json`, `rel-9c238080b9-candidate.json`, `rel-9c238080b9-gate.json`.
-- **Link PR có check `eval-gate` xanh:** `[TODO: điền link PR từ nhánh feat/v2-bundle]` — ảnh `submission/evidence/cp4-pr-green.png`.
+- **Link PR có check `eval-gate` xanh:** `https://github.com/vumanhhoach2003/K5-Track2-DAY26-VuManhHoach-2A202603500-LLMOps-AgentOps-Release-Observability/pull/1` — ảnh `submission/evidence/cp4-pr-green.png`.
 - **So sánh trace v1 và v2 trên cùng một ticket** (ảnh `submission/evidence/cp4-trace-v1-vs-v2.png`):
   - Ticket `T004` (gold: `hang_hong / P2 / escalate=false`): v1 trace `736981493f1c99336f5693c4cd14b99f` trả `escalate: true` (sai) → v2 trace `0c530acf0fbd27a131c048a77a351e06` trả `escalate: false` (đúng cả 3 trường).
-  - Ticket `T033` (gold: `hang_hong / P1 / escalate=true`): v1 trace `776e3941b05c0710c02191e403a1c854` trả `priority: P3, escalate: false` (sai) → v2 trace `75964a0739bfd3682ebb73ef7bdfe265` trả `priority: P1, escalate: true` (đúng cả 3 trường).
+  - Ticket `T033` (gold: `hang_hong / P1 / escalate=true`, minh họa trong `cp4-trace-v1-vs-v2.png`): v1 (`v1-417e8368`, trace `2796a8c37f2a8843885b2b22d7f64230` / `776e3941b05c0710c02191e403a1c854`) trả `priority: P3, escalate: false` (sai, `field_accuracy: 0.33`) → v2 (`v2-5fe53fa8`, trace `fd1fc9e38bea5737e2a22b3c653c5b40` / `cand-5fe53fa8` trace `75964a0739bfd3682ebb73ef7bdfe265`) trả `priority: P1, escalate: true` (đúng cả 3 trường, `field_accuracy: 1.00`).
 
 ## 6. CP5 — Báo cáo sự cố hotfix
 
@@ -106,7 +106,7 @@
   - `params`: `- {"temperature": 0.1, "max_tokens": 256}` → `+ {"temperature": 1.3, "max_tokens": 256}` (nâng `temperature` từ `0.1` lên `1.3`).
 - **Nguyên nhân gốc và chuỗi bằng chứng:**
   - **Trường bị đổi:** `params.temperature` tăng vọt từ `0.1` lên `1.3` khiến model sinh output thiếu ổn định và thường xuyên làm hỏng cấu trúc JSON.
-  - **Biểu hiện trong trace trên Langfuse** (lọc theo `cand-8b35591f` hoặc `v3-8b35591f`, ảnh `submission/evidence/cp5-trace-hotfix-1.png` và `cp5-trace-hotfix-2.png`):
+  - **Biểu hiện trong trace trên Langfuse** (lọc theo `v3-8b35591f` hoặc `cand-8b35591f`, ảnh `submission/evidence/cp5-trace-hotfix-1.png` cho `T008` và `submission/evidence/cp5-trace-hotfix-2.png` cho `T014`):
     1. Ticket `T008` (`v3-8b35591f` trace `00d37951416c2e6f5ff82a5807d0d002` / `cand-8b35591f` trace `35f616d29beec941e734b44b7250c203`): JSON hỏng ngay ở trường `priority` (`{"category": "sai_dia_chi", "priority": P2", ...}` thiếu dấu ngoặc kép mở `"`) → `json_valid = false`, cả 3 trường bị chấm `false`.
     2. Ticket `T011` (`v3-8b35591f` trace `347b33ea3d44123652fda39020e06892` / `cand-8b35591f` trace `b9e07479fb3072ba1b00cb8dee70728a`): lỗi JSON hỏng tương tự (`"priority": P2"`).
     3. Ticket `T014` (`v3-8b35591f` trace `790eb8de8a005f99f13e50ab3b106ec4` / `cand-8b35591f` trace `d4f5f6335c6525e312c15be04d8a301c`): JSON hợp lệ nhưng phân loại sai cả 3 trường (`khac / P3 / escalate=true` trong khi gold là `hoan_tien / P2 / escalate=false`).
@@ -124,7 +124,7 @@
   - **Vì sao nhanh hơn rollback code:** Vì `v2` là một config bundle bất biến (`sha256:5fe53fa889f0e571`) đã được đăng ký sẵn trong registry (`release/registry.json` và mirror trên Langfuse). Rollback chỉ việc **dời nhãn (alias) `production`** từ `v3` về `v2` mà không phải build lại image, không chạy lại CI/eval hay deploy code mới.
 - **Phòng ngừa:**
   - Chặn merge trên GitHub bằng branch protection yêu cầu `eval-gate` xanh; giới hạn trong `policy.yaml` hoặc linter không cho phép `temperature > 0.5` đối với tác vụ xuất JSON có cấu trúc; yêu cầu canary rollout (5% → 25% → 100%) kèm auto-abort trước khi full-promote dù là hotfix.
-- **Link PR có check `eval-gate` đỏ:** `[TODO: điền link PR từ nhánh hotfix/v3-colleague]` — ảnh `submission/evidence/cp5-pr-red.png`.
+- **Link PR có check `eval-gate` đỏ:** `https://github.com/vumanhhoach2003/K5-Track2-DAY26-VuManhHoach-2A202603500-LLMOps-AgentOps-Release-Observability/pull/2` — ảnh `submission/evidence/cp5-pr-red.png`.
 
 ## 7. Bonus
 
@@ -145,11 +145,11 @@
 ## 9. Tự đánh giá
 
 - **Điểm tự chấm theo `RUBRIC.md`:**
-  - C1 (CP1 — Trace agent ADK): 10/10 (sau khi bổ sung đủ 4 ảnh chụp + trace id 1–3)
+  - C1 (CP1 — Trace agent ADK): 10/10 (đã hoàn thành đủ 4 trace ID và 4 ảnh chụp trong `submission/evidence/`)
   - C2 (CP2 — Release unit & baseline): 15/15
   - C3 (CP3 — Eval gate): 25/25
-  - C4 (CP4 — Candidate & phát hành): 20/20 (sau khi đẩy PR `feat/v2-bundle` và đính kèm ảnh PR xanh + ảnh so trace)
-  - C5 (CP5 — Sự cố hotfix): 20/20 (sau khi đẩy PR `hotfix/v3-colleague` và đính kèm ảnh PR đỏ + ảnh trace hotfix)
+  - C4 (CP4 — Candidate & phát hành): 20/20 (đã hoàn thành PR #1 check xanh `cp4-pr-green.png` và ảnh so trace `cp4-trace-v1-vs-v2.png`)
+  - C5 (CP5 — Sự cố hotfix): 20/20 (đã hoàn thành PR #2 check đỏ `cp5-pr-red.png` và 2 ảnh trace hotfix)
   - C6 (Báo cáo & nộp bài): 10/10
   - Bonus B1 + B2: 5 + 5 = 10/10 (ghi riêng)
 - **Điều học được nhiều nhất:** Hiểu rõ sự khác biệt giữa phát hành LLM với phần mềm truyền thống: release unit phải đóng gói cả prompt, tham số, model và tool schema kèm content digest bất biến; mọi thay đổi nhỏ như tăng `temperature` đều phải đi qua eval gate so với baseline (không chỉ ngưỡng tuyệt đối) và tách biệt `INCONCLUSIVE` khỏi `PASS`; nhờ đó rollback chỉ là thao tác dời alias trong vài giây thay vì deploy lại hệ thống.
