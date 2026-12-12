@@ -18,6 +18,15 @@
       "commit_message": "Add priority rules, escalate condition, few-shot example, and lower temperature to 0.1",
       "created_at": "2026-12-12T10:03:38+00:00",
       "langfuse_version": 2
+    },
+    {
+      "version": 3,
+      "digest": "sha256:8b35591f31431b04",
+      "bundle_path": "release/bundles/v3-hotfix.yaml",
+      "model": "logix-mini",
+      "commit_message": "Tăng độ sáng tạo cho phần summary gửi khách",
+      "created_at": "2026-12-12T10:04:21+00:00",
+      "langfuse_version": 3
     }
   ],
   "labels": {
@@ -37,6 +46,20 @@
       "to": 2,
       "at": "2026-12-12T10:03:50+00:00",
       "reason": "release rel-9c238080b9: PASS"
+    },
+    {
+      "label": "production",
+      "from": 2,
+      "to": 3,
+      "at": "2026-12-12T10:04:36+00:00",
+      "reason": "override emergency-promotion-v1: Sales yeu cau phat hanh khan cap hotfix trong toi nay (INC-2026-001)"
+    },
+    {
+      "label": "production",
+      "from": 3,
+      "to": 2,
+      "at": "2026-12-12T10:04:56+00:00",
+      "reason": "rollback: Phat hien regression tren production sau override hotfix v3 (INC-2026-001)"
     }
   ]
 }
